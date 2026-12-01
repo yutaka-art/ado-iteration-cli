@@ -1,39 +1,44 @@
-## 0.4.2 — 2026-12-01
-
-- Fix `--version` and help banner incorrectly reporting `0.4.1`; read the installed package version from `package.json` to prevent future drift.
-- Add a regression test for help/version consistency and strengthen the npm install smoke test to verify the installed CLI version.
-
-
-- Remove Windows DEP0190 warnings in `pack:check` and `smoke` by invoking npm's JavaScript entry point using `process.execPath`, without a shell.
-- Add four regression tests covering safe subprocess argument handling (72 tests in total).
-- No changes to the Azure DevOps API client, period calculations, or create workflow.
-- Carry forward ESLint 10 / typescript-eslint dependency pins from v0.4.1.
-- `package-lock.json` must be generated/updated by `npm install` on an npm registry-connected machine, and committed for CI `npm ci`.
-
 # Changelog
 
-## 0.4.1 (dependency security hardening) — 2026-12-01
+Notable changes to Azure DevOps Iteration Generator CLI are documented here. Versions below 1.0 are pre-release.
 
-- Update development toolchain: ESLint 10.16.0, `@eslint/js` 10.0.1, `typescript-eslint` 8.74.0.
-- Keep TypeScript 5.8.3 and Node typings 22.x to avoid unrelated major upgrades.
-- Switch GitHub Actions to `npm ci` and add a production-dependency `npm audit` check.
-- Add weekly Dependabot checks for npm and GitHub Actions.
-- Keep CLI behavior unchanged; update built preview and tests to version 0.4.1.
-- **Pending:** generate/commit a genuine `package-lock.json`, run full lint/typecheck/audit on online Windows machine, and verify CI. The source ZIP does not claim audit remediation has been verified.
+## Unreleased — documentation / public release preparation
 
-## 0.4.0 (OSS readiness preview) — 2026-11-17
+- Refresh README, testing notes, validation evidence, and publishing checklist after the successful v0.4.3 live validation and GitHub PR #3 merge.
+- This documentation update does not change the CLI code or its package version.
 
-- Retained v0.3 functionality validated on Azure DevOps by the user (six Created, six Existing).
-- Added CI matrix for Node 22/24 across Linux, Windows, macOS, with read-only GitHub token permissions.
-- Added TypeScript/ESLint lint configuration, package audit and installed-package smoke-test scripts.
-- Added contributing, security and release preparation documentation.
-- Added `prepublishOnly` fail-safe to prevent placeholder package publication or accidental publish.
-- Sanitized example project and organization identifiers in test/docs.
-- No public npm or GitHub publication yet; actual Team assignment is still unverified.
+## 0.4.3 — 2026-12-01
 
-## 0.3.0 (preview) — 2026-11-17
+- Fix Windows Azure CLI authentication: support launching `az.cmd` when `execFile('az', ...)` cannot execute Windows command shims directly.
+- Keep the command fixed and retain direct `execFile` execution on Linux/macOS.
+- Add three regression tests; 76 tests passed on Windows.
+- Validate with Azure DevOps Services: six Iterations `Created` / Team assignments `Assigned`; second run six `Existing` / `AlreadyAssigned`.
+- Merge the fix via [PR #3](https://github.com/yutaka-art/ado-iteration-cli/pull/3); six CI matrix jobs passed on Node.js 22/24 × Windows/macOS/Ubuntu.
+- **Not yet released on npm.** GitHub repository remains private pending release review.
 
-- Migrated the validated PowerShell v0.2.2 date engine to TypeScript.
-- CLI: offline `plan`, remote `create`/`--what-if`, JSON output, Entra/PAT/Azure CLI auth.
-- Supports day/week/month/year, prefix, alignment, count and team assignment.
-- Added mock API and CLI tests and local npm installation.
+## 0.4.2 — 2026-12-01
+
+- Fix help/version mismatch by reading version from `package.json` (73 tests after the regression test).
+- Remove Node.js `DEP0190` warnings from packaging scripts by launching npm's JavaScript entry point without a shell.
+- Add subprocess invocation safety tests. Preserve Azure DevOps creation behavior.
+- Validate on Windows: 73 tests, package checks, smoke tests, and no findings in `npm audit` at the time of testing.
+
+## 0.4.1 — 2026-12-01
+
+- Upgrade development dependencies to ESLint 10.16.0, `@eslint/js` 10.0.1, and `typescript-eslint` 8.74.0; retain TypeScript 5.8.3.
+- Retain weekly Dependabot checks; use `npm ci` in CI with the generated lockfile committed during release preparation.
+- Resolve previously reported development-only audit findings (8 findings on v0.4.0). No change to runtime dependencies.
+
+## 0.4.0 — 2026-11-17
+
+- Add GitHub Actions CI matrix (Windows, Ubuntu, macOS × Node.js 22/24), linting, package verification, and smoke tests.
+- Add OSS documentation and a guarded `prepublishOnly` step.
+
+## 0.3.0 — 2026-11-17
+
+- Port the validated PowerShell v0.2.2 implementation to TypeScript / Node.js.
+- Implement `plan`, `create`, `--what-if`, JSON output, authentication, overlap checks, idempotent creation, and optional Team assignment.
+
+## PowerShell precursor v0.2.2
+
+- Provide the initial PowerShell CLI and Pester tests; user validation confirmed 32/32 tests and existing-node reuse.

@@ -1,47 +1,58 @@
-# v0.4.2 — Windows PowerShell 7 最終ローカル検証
+# Local and CI verification — v0.4.3
 
-v0.4.1 で脆弱性0件・68テスト成功を確認済みです。v0.4.2 は Windows `DEP0190` 警告の原因となった検証スクリプトのみを修正しました。
+This file describes how to recheck the current release candidate. Historical evidence and outstanding publication tasks are recorded in [docs/VALIDATION.md](docs/VALIDATION.md) and [docs/PUBLISHING.md](docs/PUBLISHING.md).
+
+## 1. Local checks (PowerShell 7)
+
+Run from the project root with Node.js 22 or 24 and access to the npm registry:
 
 ```powershell
-# 解凍した v0.4.2 のルートで実行
-npm install   # 正規の package-lock.json を生成・更新
-npm audit
+npm ci
 npm run check
-npm run pack:check
-npm run smoke
-npm install -g .
-ado-iteration --version
-```
-
-期待：npm audit 0 vulnerabilities / 72 tests passed / `pack:check` と `smoke` が DEP0190 警告なしで成功 / v0.4.2。
-
-**注意**：このZIPには環境依存の `node_modules` と `package-lock.json` は含まれません。npmに接続できるローカル環境で生成した `package-lock.json` をコミットし、GitHub Actions の `npm ci` を動作させてください。
-
-`DEP0190` が残った場合、`node --trace-deprecation scripts/check-package.mjs` の直接実行では `npm_execpath` が未設定になるため、**npm run コマンド経由**で起動してください。原因の追跡には次を使用できます。
-
-```powershell
-$env:NODE_OPTIONS = '--trace-deprecation'
-npm run pack:check
-npm run smoke
-Remove-Item Env:NODE_OPTIONS
-```
-
-Azure DevOpsの既存Iterationは削除する必要はありません。前回のTeam割り当ては `--what-if` のみが確認済みなので、公開前に `Assigned` → `AlreadyAssigned` の実環境検証を残します。
-
-## v0.4.2 表示バージョン修正版の検証
-
-旧v0.4.2の `--version` は誤って `0.4.1` を表示していました。修正版はインストール済みパッケージの `package.json` に従います。
-
-```powershell
-npm install
-npm run check
-npm run pack:check
-npm run smoke
-npm install -g .
-ado-iteration --version  # 0.4.2
-ado-iteration --help     # ヘッダーにも 0.4.2
 npm audit
+npm run pack:check
+npm run smoke
+npm pack --dry-run
+node .\dist\cli.js --version   # 0.4.3
 ```
 
-期待：72+1=73 件のテスト成功、パッケージ／スモークテスト成功、npm audit 0 件。
-GitHub Actions を動かす前に生成された `package-lock.json` をコミットします。
+Expected: TypeScript build, type checking, ESLint and **76** Node test cases pass; the npm package inspection and smoke test succeed. `npm audit` is a point-in-time check: an advisory can appear later even when the result was previously zero.
+
+## 2. Safe Azure DevOps checks
+
+First, perform an offline plan:
+
+```powershell
+node .\dist\cli.js plan --start-date 2027-01-04 --unit week --every 2 --count 6
+```
+
+For remote verification, login to a tenant that can access the test Project, and run `--what-if` before any real writes. Replace all examples below with your own non-production Project/Team:
+
+```powershell
+az login --allow-no-subscriptions
+node .\dist\cli.js create --org example-org --project example-project --team 'example Team' --start-date 2027-01-04 --unit week --every 2 --count 6 --what-if
+```
+
+If that preview is correct and the test Project may be modified, repeat **without** `--what-if` and expect `Created / Assigned` for new entries. Repeating the exact same command should give `Existing / AlreadyAssigned`.
+
+`--what-if` contacts the API but must not write. A `Planned` status means a node or assignment is missing; an `Existing` status means the node is already present with matching dates.
+
+## 3. Windows Azure CLI authentication regression
+
+v0.4.3 fixes Windows Azure CLI token acquisition when `az` resolves to `az.cmd`. Check both a successful `az account get-access-token` command and the CLI's `create --what-if` with no `AZDO_BEARER_TOKEN` override. Avoid printing the token in logs or sharing it publicly.
+
+To diagnose the CLI version being used:
+
+```powershell
+node .\dist\cli.js --version
+Get-Command ado-iteration -All | Select-Object Name, Source
+npm ls -g --depth=0
+```
+
+If an older global package uses the same `ado-iteration` executable, uninstall only that older package before reinstalling the current local package. Avoid `npm install -g . --force` as an initial fix.
+
+## 4. GitHub CI matrix
+
+`.github/workflows/ci.yml` runs on `main` pushes and Pull Requests across Windows, Ubuntu and macOS with Node.js 22 and 24. It runs `npm ci`, the checks, a runtime dependency audit, and package validation. The install smoke test runs only in the **Ubuntu / Node.js 24** matrix entry; other jobs skip this step by design.
+
+The v0.4.3 authentication fix merged in PR #3 with six passing CI jobs. See [docs/VALIDATION.md](docs/VALIDATION.md) for the run link and recorded evidence.
