@@ -1,0 +1,54 @@
+{
+  "name": "ado-iteration-cli",
+  "version": "0.4.2",
+  "description": "A safe, scriptable CLI for Azure DevOps Iteration Paths",
+  "type": "module",
+  "bin": {
+    "ado-iteration": "./dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src --max-warnings 0",
+    "test": "node --test",
+    "check": "npm run build && npm run typecheck && npm run lint && npm test",
+    "pack:check": "node scripts/check-package.mjs",
+    "smoke": "node scripts/smoke-install.mjs",
+    "prepublishOnly": "node scripts/guard-publish.mjs && npm run check && npm run pack:check"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.15.0",
+    "eslint": "10.16.0",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "azure-devops",
+    "azure-boards",
+    "sprint",
+    "iteration",
+    "cli",
+    "devops"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yutaka-art/ado-iteration-cli.git"
+  },
+  "homepage": "https://github.com/yutaka-art/ado-iteration-cli#readme",
+  "bugs": {
+    "url": "https://github.com/yutaka-art/ado-iteration-cli/issues"
+  }
+}
