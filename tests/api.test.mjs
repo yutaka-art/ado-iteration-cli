@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AzureDevOpsApi, getAuthorization, validateParentPath} from '../dist/api.js';
+import {AzureDevOpsApi, getAuthorization, validateParentPath, azureCliInvocation, fetchAzureCliToken} from '../dist/api.js';
+import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 const parent = {name:'Iterations',hasChildren:false,children:[]};
 const jsonResponse = (value,status=200) => new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
 
@@ -15,6 +18,29 @@ test('PAT basic is correctly encoded', async () => {
 });
 test('Azure CLI fallback obtains bearer token without shell interpolation', async () => {
   assert.equal(await getAuthorization({},async()=> 'az-token'), 'Bearer az-token');
+});
+test('Azure CLI on Windows launches the fixed command via cmd.exe', () => {
+  assert.deepEqual(azureCliInvocation('win32'), {
+    file: 'cmd.exe',
+    args: ['/d', '/c', 'az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv']
+  });
+});
+test('Azure CLI on Unix uses execFile directly without a shell', () => {
+  assert.deepEqual(azureCliInvocation('linux'), {
+    file: 'az',
+    args: ['account', 'get-access-token', '--resource', '499b84ac-1321-427f-aa17-267ca6975798', '--query', 'accessToken', '-o', 'tsv']
+  });
+});
+test('Windows Azure CLI fallback can launch az.cmd without invoking real Azure', {skip: process.platform !== 'win32'}, async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ado-cli-auth-'));
+  try {
+    writeFileSync(join(directory, 'az.cmd'), '@echo off\r\necho mock-ado-token\r\n');
+    const pathKey = Object.keys(process.env).find(key => key.toLowerCase() === 'path') ?? 'Path';
+    const env = {...process.env, [pathKey]: `${directory};${process.env[pathKey] ?? ''}`};
+    assert.equal(await fetchAzureCliToken(env), 'mock-ado-token');
+  } finally {
+    rmSync(directory, {recursive: true, force: true});
+  }
 });
 test('missing auth with Azure CLI disabled fails clearly', async () => {
   await assert.rejects(getAuthorization({},async()=> 'ignored',false),/authentication is missing/i);
