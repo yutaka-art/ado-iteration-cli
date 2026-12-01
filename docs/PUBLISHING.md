@@ -1,86 +1,71 @@
-# GitHub / npm public release checklist — v0.4.3
+# Public release and maintenance guide — Azure DevOps Iteration Generator CLI
 
-**State (2026-12-01):** GitHub repository created but **Private**; `main` has v0.4.3, PR #3 merged, and all six CI matrix jobs passed. `package-lock.json` is committed. npm package `ado-iteration-cli` is **not yet published**. There is no automatic publishing workflow in the repository.
+**State (2026-12-01):** GitHub repository [`yutaka-art/ado-iteration-cli`](https://github.com/yutaka-art/ado-iteration-cli) is **Public**. npm package [`ado-iteration-cli@0.4.3`](https://www.npmjs.com/package/ado-iteration-cli) is **published**, and the [`v0.4.3` GitHub Release](https://github.com/yutaka-art/ado-iteration-cli/releases/tag/v0.4.3) exists. The `latest` npm dist-tag points to `0.4.3`. No GitHub Actions npm publishing workflow is enabled as of this release.
 
-Do not change repository visibility or publish the package until the following reviews are complete.
+This document records the completed first release and serves as a checklist for *future* versions. Do not re-run `npm publish` for the immutable `0.4.3` version.
 
-## 1. Ownership, privacy and license — mandatory
+## 1. Initial public release — completed (2026-12-01)
 
-- [ ] Confirm that you have the right to publicly release this code (including employer/contractual IP and prior code provenance).
-- [ ] Verify MIT license eligibility and choose an accurate copyright line in `LICENSE` (currently `Copyright (c) 2026 Contributors`). Do not guess the legal owner.
-- [ ] Inspect all tracked files **and Git history** for tokens, credentials, customer identifiers, private URLs and confidential material. A `.gitignore` does not remove sensitive data already committed.
-- [ ] Review existing GitHub Actions logs and past activity before changing visibility: GitHub makes Actions history/logs and repository history visible after Private → Public. See [GitHub documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility).
-- [ ] Review repository description, topics, README, CHANGELOG, SECURITY.md, and package metadata for public-facing wording.
+- [x] GitHub: repository converted from Private to Public; default branch `main`.
+- [x] Tests: 76/76 passed on Windows, six CI jobs passed on Node.js 22/24 × Windows/Ubuntu/macOS.
+- [x] Azure DevOps: six `Created` / `Assigned` followed by six `Existing` / `AlreadyAssigned` on an identical second run.
+- [x] Local `npm audit`: 0 vulnerabilities at the time of the check; `npm pack --dry-run`: intended 11 files.
+- [x] Git history: Gitleaks v8.30.1 scanned five commits with no detected leaks. Manual assessment of confidential material and rights remains the repository owner's responsibility.
+- [x] npm: version `0.4.3` published by `yutaka-art` with `latest` pointing to `0.4.3`.
+- [x] npm tarball: fresh Windows installation verified the `ado-iteration.cmd` launcher, version `0.4.3`, and six-entry offline `plan`; `bin` metadata was present despite a publish-time normalization warning.
+- [x] GitHub: annotated `v0.4.3` tag and initial public Release created.
 
-Useful local read-only checks (not a replacement for a full secrets review):
+See [VALIDATION.md](VALIDATION.md) and [TESTING.md](../TESTING.md) for detailed evidence. The npm registry also contains the temporary historical version `0.0.0-stage`; it is **not** the `latest` dist-tag.
+
+## 2. Ongoing security and ownership checks
+
+- [ ] Maintain a correct copyright line in [LICENSE](../LICENSE) (`Copyright (c) 2026 Contributors` as of the initial release); verify code ownership, employer/contractual IP obligations, and eligibility for the MIT license. Automated checks cannot establish these rights.
+- [ ] Review public repository content, Git history and workflow logs for confidential identifiers before new releases.
+- [ ] Configure and review branch rulesets or branch protection on `main`; require PRs and successful CI checks where supported.
+- [ ] Review Dependabot, private vulnerability reporting and available secret scanning under GitHub Security.
+- [ ] Keep runtime dependency audits and platform regression tests current.
+
+## 3. Repeatable quality gate for a future version
+
+In a dedicated working branch, change the package version and documentation **before** publishing. Check the target npm version is not already published; npm versions cannot be overwritten in place.
 
 ```powershell
-git status --short
-git log --oneline --all
-git ls-files
-npm pkg get name version repository license publishConfig
+npm ci
+npm run check
+npm audit
+npm run pack:check
+npm run smoke
 npm pack --dry-run
+npm pkg get name version license repository publishConfig
 ```
 
-## 2. Quality gate — verified as of 2026-12-01
+Review the archive contents (expected `dist`, `README.md`, `LICENSE`, and package metadata), the `bin` mapping, and release notes. Test `--what-if` in a non-production Azure DevOps Project before any write-based test. PR CI covers Windows, Linux and macOS on Node 22/24; npm-installed package smoke in CI runs on Ubuntu/Node 24 only.
 
-- [x] Windows: v0.4.3 `npm run check` passed (76 tests), packaging and smoke test passed.
-- [x] Windows: v0.4.2 full `npm audit` reported no findings; v0.4.3 retained the same dependencies aside from its package version.
-- [x] `main` includes a real committed `package-lock.json`; CI uses `npm ci`.
-- [x] PR #3 CI checks passed for **Windows, macOS and Ubuntu / Node 22 and 24**.
-- [x] Live Azure DevOps test: six `Created`/`Assigned`; rerun six `Existing`/`AlreadyAssigned`.
-- [ ] On the final release commit, rerun `npm ci`, `npm run check`, `npm audit`, `npm run pack:check`, `npm run smoke` and `npm pack --dry-run`.
-- [ ] Check that the packaged files only contain intended `dist`, README, LICENSE and metadata (no credentials).
+## 4. Recommended next improvement — npm Trusted Publishing (OIDC)
 
-The six CI jobs do not each run the npm install smoke test; the smoke step is limited to Ubuntu/Node 24. See [VALIDATION.md](VALIDATION.md).
+The first version was published manually with an interactive npm login. For later versions, prefer GitHub Actions **Trusted Publishing** instead of maintaining a long-lived npm token. This is a future change, not a feature of v0.4.3.
 
-## 3. GitHub Public conversion
+- [ ] Create a dedicated, human-reviewed workflow, e.g. `.github/workflows/publish.yml`, with minimal permissions (`contents: read`, `id-token: write`) and a GitHub-hosted runner; do not publish from regular PR CI.
+- [ ] On npm, configure the **Trusted Publisher** to match the exact GitHub account `yutaka-art`, repository `ado-iteration-cli`, and workflow filename `publish.yml`. Consider an environment and a stage-only approval flow.
+- [ ] Choose whether direct `npm publish` or `npm stage publish` is permitted for the trusted publisher. Stage-only publication requires the maintainer's explicit approval and 2FA before registry promotion.
+- [ ] Keep the `scripts/guard-publish.mjs` safeguard: `ADO_ITERATION_PUBLISH_APPROVED=yes` should only be present in an explicitly approved release job, never in the general CI workflow.
+- [ ] Ensure the installed Node.js/npm versions meet the current npm Trusted Publishing requirements; verify a successful OIDC release before restricting alternate access methods.
 
-After the ownership and privacy review, a repository administrator can use **GitHub → Settings → General → Danger Zone → Change repository visibility → Public**. This is a consequential, externally visible action and is **not** performed by this documentation patch.
+Sources: [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) · [npm Staged Publishing](https://docs.npmjs.com/staged-publishing/). No `publish.yml` workflow is currently present. Do **not** create a Trusted Publisher connection until the exact workflow and release plan have been reviewed.
 
-- [ ] Enable and review branch protection / rulesets for `main` and PR requirements.
-- [ ] Review Dependabot, Secret Scanning availability and private vulnerability reporting in GitHub Security settings.
-- [ ] Verify the public README, license, Actions results, and `main` after conversion.
+## 5. Release procedure for the next version
 
-## 4. First npm publication (manual, reviewed)
+1. Prepare the version bump and implementation on a feature branch; run the quality gate in section 3 and open a PR to `main`.
+2. Review and merge only after CI succeeds. Confirm the intended package version is not present in npm and ensure the chosen publish workflow/approval method is ready.
+3. Publish exactly once using the reviewed method. Validate `npm view <package>@<version> bin --json`, `dist-tags`, and a **fresh registry installation** before announcing the release.
+4. Tag the released commit and create a corresponding GitHub Release with accurate feature and validation notes.
+5. Update README, CHANGELOG, validation records and release documentation with observed results. Do not claim untested platforms or operations are verified.
 
-The tentative unscoped package name is **`ado-iteration-cli`**. The earlier `npm view ado-iteration-cli version` returned 404, which did not reserve the name. Confirm availability and npm account ownership immediately before release. npm publication is irreversible for a name/version pair in normal use.
+If the existing manual fallback is needed for a **new** approved version only, the project uses a `prepublishOnly` guard that requires the `ADO_ITERATION_PUBLISH_APPROVED=yes` environment variable. That guard does not replace npm login/2FA or release authorization.
 
-- [ ] Sign in to the intended npm account (`npm login`), confirm `npm whoami`, and enable the required account authentication/2FA controls.
-- [ ] Review `package.json` `name`, `version`, `repository.url`, `license`, `files`, `bin`, `publishConfig` and the package tarball.
-- [ ] Confirm the release version and intended npm dist-tag. Currently the version is `0.4.3`.
-- [ ] Re-run the quality gate in section 2 and review the tarball; inspect potential credentials in `dist` too.
-- [ ] Explicitly approve public registry publication (the `prepublishOnly` guard requires `ADO_ITERATION_PUBLISH_APPROVED=yes`).
+## 6. Planned articles
 
-Example **only after these checks are approved**, in a separate PowerShell session:
+- [ ] Zenn part 1: Azure DevOps Iteration Path generation with PowerShell, REST API, scheduling and idempotency.
+- [ ] Zenn part 2: TypeScript CLI, safety tests, GitHub Actions CI, npm packaging, public release and cross-platform caveats.
 
-```powershell
-$env:ADO_ITERATION_PUBLISH_APPROVED = 'yes'
-npm publish --access public
-Remove-Item Env:ADO_ITERATION_PUBLISH_APPROVED
-```
-
-The existing `scripts/guard-publish.mjs` blocks publication unless that variable is set and the package metadata is configured. The environment variable does **not** replace npm authentication, 2FA, ownership or release approval.
-
-- [ ] Verify the published version using `npm view ado-iteration-cli version`.
-- [ ] From a clean environment, verify `npm install -g ado-iteration-cli`, `ado-iteration --version` and offline `plan`; optionally test `npx ado-iteration-cli plan ...`.
-
-Official guidance: [publishing unscoped public packages](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/).
-
-## 5. Subsequent releases: npm Trusted Publishing (OIDC)
-
-GitHub Actions can publish via npm Trusted Publishing without a long-lived npm publish token. For the first release, use a reviewed manual publish **unless npm offers and you have configured a verified first-release Trusted Publisher path**. Do not assume the current `ci.yml` publishes anything.
-
-- [ ] Create a separate, human-reviewed release workflow such as `.github/workflows/publish.yml` (not included yet), with `permissions: { contents: read, id-token: write }` and a supported GitHub-hosted runner.
-- [ ] Configure the npm package's **Trusted Publisher** to match the exact GitHub user, repository and **workflow filename**; select allowed actions appropriately.
-- [ ] Keep the existing publication guard; set the approval variable only in the explicitly reviewed release job.
-- [ ] Check the npm/Node versions meet the official minimums, then confirm an actual OIDC publication before disabling traditional publishing tokens.
-- [ ] Consider staged publishing or manual approval protections to reduce accidental publication risk.
-
-New Trusted Publisher configurations need a first successful publication within the documented expiry window (currently **2 days**). A public GitHub repository is needed for npm provenance to be attached automatically. Refer to the [npm Trusted Publishing guide](https://docs.npmjs.com/trusted-publishers/).
-
-## 6. GitHub release and Zenn articles
-
-- [ ] Tag the exact published commit and create a GitHub Release with accurate installation instructions and changelog notes.
-- [ ] Publish Zenn part 1 (PowerShell/REST API foundations) and part 2 (TypeScript CLI/npm/CI), linking the now-public repository and actual npm package URL.
-- [ ] Do not describe unpublished or unverified features as already publicly available.
+Reference the actual [GitHub repository](https://github.com/yutaka-art/ado-iteration-cli) and [npm package](https://www.npmjs.com/package/ado-iteration-cli).

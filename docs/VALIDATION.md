@@ -1,6 +1,6 @@
 # Verification record / 検証記録
 
-**Updated: 2026-12-01** · **Target release: v0.4.3** · Azure DevOps Services
+**Updated: 2026-12-01** · **Public release: v0.4.3** · Azure DevOps Services
 
 This document summarizes observed outcomes supplied by the maintainer and GitHub Actions results. It is not a claim that every supported combination or every Azure DevOps configuration has been exhaustively tested.
 
@@ -24,7 +24,7 @@ The v0.4.3 live run used a private test Project. The CLI output was verified by 
 
 ## 3. Local quality gates
 
-- v0.4.2: `npm audit` returned **0 vulnerabilities** in the maintainer's Windows environment, after dependency upgrades.
+- v0.4.3: `npm audit` returned **0 vulnerabilities** in the maintainer's Windows environment on 2026-12-01 (point-in-time result).
 - v0.4.3: `npm run check` (build, type check, ESLint, 76 tests), `npm run pack:check`, and `npm run smoke` all passed on Windows.
 - v0.4.3: `npm install -g .` succeeded after uninstalling the old global package published under the temporary local alias; `ado-iteration --version` reported `0.4.3`.
 - `package-lock.json` is committed; the CI uses `npm ci`.
@@ -39,14 +39,20 @@ Audit results are point-in-time reports, not a permanent guarantee that new advi
 - Workflow checks: `npm ci`, build, typecheck, ESLint, unit tests, runtime dependency audit, and npm package inspection.
 - The installed-package smoke test runs only on **Ubuntu / Node.js 24** in CI. Other matrix jobs skip that step by design; local Windows smoke test succeeded.
 
-## 5. Remaining release gates
+## 5. Public release evidence — 2026-12-01
 
-- Confirm code ownership, MIT license eligibility, and safe public disclosure of the **entire repository history and GitHub Actions logs**.
-- Review README/CHANGELOG/TESTING/PUBLISHING, LICENSE copyright line, repository settings and example identifiers.
-- Change GitHub visibility from Private to Public after approval (not performed yet).
-- Confirm npm package name availability and npm account readiness; initial registry publication is not performed yet.
-- After first publication, configure npm Trusted Publishing (OIDC) with a reviewed GitHub Actions release workflow. No automatic publishing workflow exists yet.
-- Create the initial release tag and GitHub Release only after checking registry publication and install results.
+- The GitHub repository [`yutaka-art/ado-iteration-cli`](https://github.com/yutaka-art/ado-iteration-cli) was changed to **Public**; the maintainer verified `PUBLIC` via GitHub CLI.
+- The maintainer ran Gitleaks v8.30.1 over all local Git refs (`--log-opts="--all"`): **5 commits scanned, no leaks found**. This scan does not establish the absence of all sensitive information or independently verify IP/license eligibility.
+- The npm package [`ado-iteration-cli@0.4.3`](https://www.npmjs.com/package/ado-iteration-cli) was published under the `yutaka-art` account. The npm registry's `latest` dist-tag resolves to `0.4.3`.
+- The published metadata contained `bin: { "ado-iteration": "dist/cli.js" }`. A fresh Windows npm installation exposed `ado-iteration.cmd`, printed version `0.4.3`, and generated six Iterations in offline `plan` mode.
+- The initial npm publishing flow briefly exposed a `0.0.0-stage` placeholder, which remains in the package version history. `0.4.3` is the public `latest` release.
+- The maintainer created the [`v0.4.3` GitHub Release](https://github.com/yutaka-art/ado-iteration-cli/releases/tag/v0.4.3) from the tagged `main` commit. Documentation PR [#4](https://github.com/yutaka-art/ado-iteration-cli/pull/4) was merged after six passing CI jobs.
+
+## 6. Follow-up maintenance
+
+- Review branch rulesets, security reporting, GitHub Actions permissions, and applicable code/ownership policies.
+- Configure npm Trusted Publishing (OIDC) for subsequent versions with a separately reviewed publishing workflow; this is not enabled in v0.4.3.
+- Update public documentation and prepare the two planned technical articles. See [PUBLISHING.md](PUBLISHING.md).
 
 ## Scope and limitations
 

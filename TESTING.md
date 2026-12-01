@@ -1,6 +1,6 @@
 # Local and CI verification — v0.4.3
 
-This file describes how to recheck the current release candidate. Historical evidence and outstanding publication tasks are recorded in [docs/VALIDATION.md](docs/VALIDATION.md) and [docs/PUBLISHING.md](docs/PUBLISHING.md).
+This file describes how to recheck the publicly released **v0.4.3** package. Historical evidence is recorded in [docs/VALIDATION.md](docs/VALIDATION.md); procedures for future releases are in [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 ## 1. Local checks (PowerShell 7)
 
@@ -56,3 +56,20 @@ If an older global package uses the same `ado-iteration` executable, uninstall o
 `.github/workflows/ci.yml` runs on `main` pushes and Pull Requests across Windows, Ubuntu and macOS with Node.js 22 and 24. It runs `npm ci`, the checks, a runtime dependency audit, and package validation. The install smoke test runs only in the **Ubuntu / Node.js 24** matrix entry; other jobs skip this step by design.
 
 The v0.4.3 authentication fix merged in PR #3 with six passing CI jobs. See [docs/VALIDATION.md](docs/VALIDATION.md) for the run link and recorded evidence.
+
+## 5. Published npm package smoke test
+
+The maintainer verified the published `ado-iteration-cli@0.4.3` tarball from the public npm registry on Windows, independently of the local development tree. Repeat the following in PowerShell to avoid overwriting an existing global installation:
+
+```powershell
+$testDir = Join-Path $env:TEMP ("ado-iteration-registry-" + [guid]::NewGuid().ToString("N"))
+npm install --prefix $testDir --no-save ado-iteration-cli@0.4.3
+$cli = Join-Path $testDir "node_modules\.bin\ado-iteration.cmd"
+Test-Path $cli
+& $cli --version
+& $cli plan --start-date 2027-01-04 --unit week --every 2 --count 6
+```
+
+Expected: `True`, `0.4.3`, and six biweekly Iterations. Also verify `npm view ado-iteration-cli@0.4.3 bin --json` exposes `ado-iteration: dist/cli.js`. On non-Windows platforms, run the platform-appropriate installed executable instead of `.cmd`.
+
+The first npm publish emitted a package metadata normalization warning concerning `bin`; the published registry metadata and independently installed executable were verified to be correct. The temporary `0.0.0-stage` version remains in npm's historical version list; `latest` resolves to `0.4.3`.

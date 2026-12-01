@@ -1,12 +1,12 @@
 # Azure DevOps Iteration Generator CLI
 
-**v0.4.3 · pre-release · Azure DevOps Services**
+**v0.4.3 · 公開プレビュー版 · Azure DevOps Services**
 
 Azure Boards の Iteration Path（Sprint）をまとめて計画・作成する TypeScript / Node.js 製 CLI です。Scrum、Basic、Agile、CMMI の各プロセスで使われる Iteration Path を対象とし、日・週・月・年単位の期間計算、既存Iterationの再利用、必要に応じたTeamへの割り当てに対応しています。
 
-> **公開状況（2026-12-01）：** GitHubリポジトリはPrivateです。npmレジストリにはまだ公開していません。以下のインストール手順は、リポジトリを利用できる開発者向けの**ローカルインストール**手順です。`npm install -g ado-iteration-cli` や `npx ado-iteration-cli` は、npm公開後に案内します。
+> **公開状況（2026-12-01）：** v0.4.3 をGitHubとnpmで公開しました。npmの`latest`は`0.4.3`です。公開済みパッケージのインストールとオフラインの`plan`実行を検証済みです。[npm](https://www.npmjs.com/package/ado-iteration-cli) · [GitHub Release v0.4.3](https://github.com/yutaka-art/ado-iteration-cli/releases/tag/v0.4.3)
 
-[English quick start](#english-quick-start) · [検証記録](docs/VALIDATION.md) · [公開チェックリスト](docs/PUBLISHING.md) · [テスト手順](TESTING.md)
+[English quick start](#english-quick-start) · [検証記録](docs/VALIDATION.md) · [公開・保守手順](docs/PUBLISHING.md) · [テスト手順](TESTING.md)
 
 ## 主な機能
 
@@ -24,18 +24,24 @@ Azure Boards の Iteration Path（Sprint）をまとめて計画・作成する 
 - Azure DevOps **Services** のOrganization / Project。`create` では必要なIteration設定権限、`--team` ではTeam設定権限が必要
 - `plan` 以外ではMicrosoft Entra IDトークン、PAT、またはAzure CLIでのログインが必要
 
-## ローカルインストール（npm公開前）
+## インストール
 
-リポジトリを利用できる環境で、プロジェクトのルートから実行します。
+Node.js 22以降がインストールされた環境で、公開済みパッケージをインストールします。
+
+```powershell
+npm install -g ado-iteration-cli
+ado-iteration --version   # 0.4.3
+```
+
+ソースコードから開発・検証する場合は、リポジトリのルートで次を実行します。
 
 ```powershell
 npm ci
 npm run check
-npm install -g .
-ado-iteration --version  # 0.4.3
+node .\dist\cli.js --version
 ```
 
-グローバルインストールを避ける場合は `node .\dist\cli.js` を `ado-iteration` の代わりに使えます。生成済みの `dist/` を同梱しているため、CLI実行だけならTypeScriptのコンパイルは不要です。
+グローバルインストールを避ける場合は `node .\dist\cli.js` を `ado-iteration` の代わりに使えます。生成済みの `dist/` を同梱しているため、CLIを利用するだけならTypeScriptのコンパイルは不要です。
 
 ## 使い方
 
@@ -180,30 +186,29 @@ v0.4.3の自動テスト76件はWindows上で成功し、GitHub ActionsのNode 2
 
 ## English quick start
 
-**v0.4.3 is not published to npm yet.** The GitHub repository is private during the release review; these commands assume an authorized local checkout.
+**v0.4.3 is publicly available** on [npm](https://www.npmjs.com/package/ado-iteration-cli) and [GitHub Releases](https://github.com/yutaka-art/ado-iteration-cli/releases/tag/v0.4.3).
 
 ```bash
-npm ci
-npm run check
-npm install -g .
+npm install -g ado-iteration-cli
+ado-iteration --version
 ado-iteration plan --start-date 2027-01-04 --unit week --every 2 --count 6
 az login --allow-no-subscriptions
 ado-iteration create --org example-org --project example-project --start-date 2027-01-04 --unit week --every 2 --count 6 --what-if
 # Remove --what-if only after verifying the plan and the target project.
 ```
 
-The CLI supports Azure DevOps Services Iteration Path creation and optional Team assignment. Repeated runs reuse matching nodes and assignments. `--what-if` reads existing nodes but does not write. Production builds have no runtime npm dependencies. See [publishing checklist](docs/PUBLISHING.md) for the remaining public-release gates.
+The CLI supports Azure DevOps Services Iteration Path creation and optional Team assignment. Repeated runs reuse matching nodes and assignments. `--what-if` reads existing nodes but does not write. Production builds have no runtime npm dependencies. See the [release and maintenance guide](docs/PUBLISHING.md) for future releases.
 
 ## ライセンス・資料
 
-MIT License。`LICENSE` の著作権表示は現在 `Copyright (c) 2026 Contributors` です。公開前に著作権・知的財産権・勤務先のOSS公開ルールを確認してください。
+MIT License（[LICENSE](LICENSE)）。著作権表示は `Copyright (c) 2026 Contributors` です。コードを再利用・投稿する際は、原著作物や所属組織の権利・公開方針に引き続き注意してください。
 
 - [CHANGELOG](CHANGELOG.md)
 - [CONTRIBUTING](CONTRIBUTING.md)
 - [SECURITY](SECURITY.md)
 - [TESTING](TESTING.md)
 - [検証記録](docs/VALIDATION.md)
-- [公開手順](docs/PUBLISHING.md)
+- [公開・保守手順](docs/PUBLISHING.md)
 - [Azure DevOps Classification Nodes API](https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/classification-nodes/create-or-update?view=azure-devops-rest-7.1)
 - [Azure DevOps Team Iterations API](https://learn.microsoft.com/en-us/rest/api/azure/devops/work/iterations/post-team-iteration?view=azure-devops-rest-7.1)
 - [Microsoft Entra ID認証](https://learn.microsoft.com/en-us/azure/devops/integrate/get-started/authentication/entra?view=azure-devops)

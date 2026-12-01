@@ -2,10 +2,10 @@
 
 Notable changes to Azure DevOps Iteration Generator CLI are documented here. Versions below 1.0 are pre-release.
 
-## Unreleased — documentation / public release preparation
+## Unreleased — post-release documentation maintenance
 
-- Refresh README, testing notes, validation evidence, and publishing checklist after the successful v0.4.3 live validation and GitHub PR #3 merge.
-- This documentation update does not change the CLI code or its package version.
+- Update installation instructions and release records after the v0.4.3 GitHub/npm publication.
+- Document the verified registry installation and next-release workflow. No CLI code or package version changes.
 
 ## 0.4.3 — 2026-12-01
 
@@ -14,7 +14,8 @@ Notable changes to Azure DevOps Iteration Generator CLI are documented here. Ver
 - Add three regression tests; 76 tests passed on Windows.
 - Validate with Azure DevOps Services: six Iterations `Created` / Team assignments `Assigned`; second run six `Existing` / `AlreadyAssigned`.
 - Merge the fix via [PR #3](https://github.com/yutaka-art/ado-iteration-cli/pull/3); six CI matrix jobs passed on Node.js 22/24 × Windows/macOS/Ubuntu.
-- **Not yet released on npm.** GitHub repository remains private pending release review.
+- Publish v0.4.3 as the first public release on [npm](https://www.npmjs.com/package/ado-iteration-cli) and [GitHub Releases](https://github.com/yutaka-art/ado-iteration-cli/releases/tag/v0.4.3) on 2026-12-01. Verify `ado-iteration --version` and a six-sprint `plan` from the installed npm tarball.
+- Publish the updated OSS documentation through [PR #4](https://github.com/yutaka-art/ado-iteration-cli/pull/4); all six CI checks passed.
 
 ## 0.4.2 — 2026-12-01
 
