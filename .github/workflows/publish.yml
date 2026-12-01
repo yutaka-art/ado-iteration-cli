@@ -1,0 +1,117 @@
+# Manual, tag-only npm Trusted Publishing. No publish on push or PR.
+name: Publish to npm (OIDC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact package version (e.g. 0.4.4; tag must be v0.4.4)'
+        required: true
+        type: string
+      confirmation:
+        description: 'Type PUBLISH to confirm public npm publication'
+        required: true
+        type: string
+
+concurrency:
+  group: npm-publication
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Validate manually selected release tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate requested version, release tag, and source branch
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRMATION" != 'PUBLISH' ]]; then
+            echo 'Publication blocked: confirmation must be PUBLISH.' >&2
+            exit 1
+          fi
+          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Publication blocked: enter a stable x.y.z version.' >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" != "refs/tags/v${RELEASE_VERSION}" ]]; then
+            echo 'Publication blocked: select the exact matching vX.Y.Z tag, not a branch.' >&2
+            exit 1
+          fi
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const p = JSON.parse(readFileSync("package.json", "utf8"));
+            if (p.name !== "ado-iteration-cli" || p.version !== process.env.RELEASE_VERSION) {
+              console.error("Publication blocked: package name or version does not match.");
+              process.exit(1);
+            }
+            if (p.repository?.url !== "git+https://github.com/yutaka-art/ado-iteration-cli.git") {
+              console.error("Publication blocked: unexpected repository URL.");
+              process.exit(1);
+            }
+          '
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo 'Publication blocked: tag commit is not on main.' >&2
+            exit 1
+          fi
+
+
+  publish:
+    name: Publish verified version
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 24 and the npm registry
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Ensure a supported npm CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global npm@11
+          node --version
+          npm --version
+          npm config get registry
+
+      - name: Install dependencies from the lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Compile, lint, and run tests
+        run: npm run check
+
+      - name: Check runtime dependency advisories
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: Validate package contents and installed CLI
+        run: |
+          npm run pack:check
+          npm run smoke
+
+      - name: Publish package via npm Trusted Publishing (OIDC)
+        env:
+          ADO_ITERATION_PUBLISH_APPROVED: 'yes'
+        run: npm publish --access public
