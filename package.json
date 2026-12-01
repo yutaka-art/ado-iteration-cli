@@ -1,6 +1,6 @@
 {
   "name": "ado-iteration-cli",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "A safe, scriptable CLI for Azure DevOps Iteration Paths",
   "type": "module",
   "bin": {

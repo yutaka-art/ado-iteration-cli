@@ -32,12 +32,24 @@ export async function getAuthorization(
   throw new Error('Authentication is missing: set AZDO_BEARER_TOKEN, SYSTEM_ACCESSTOKEN, or AZDO_PAT.');
 }
 
-async function fetchAzureCliToken(): Promise<string> {
+/**
+ * Resolve Azure CLI without passing user-controlled text through a shell.
+ * On Windows, Azure CLI is usually installed as az.cmd, which execFile('az')
+ * cannot launch. Run a fixed, argument-free-from-user command using cmd.exe.
+ */
+export function azureCliInvocation(platform: NodeJS.Platform = process.platform): {file: string; args: string[]} {
+  const args = ['account', 'get-access-token', '--resource', RESOURCE_ID, '--query', 'accessToken', '-o', 'tsv'];
+  if (platform === 'win32') {
+    return {file: 'cmd.exe', args: ['/d', '/c', `az ${args.join(' ')}`]};
+  }
+  return {file: 'az', args};
+}
+
+export async function fetchAzureCliToken(env: NodeJS.ProcessEnv = process.env): Promise<string> {
   try {
-    const {stdout} = await execFileAsync('az', [
-      'account', 'get-access-token', '--resource', RESOURCE_ID,
-      '--query', 'accessToken', '-o', 'tsv'
-    ], {timeout: 30_000, windowsHide: true, maxBuffer: 1_048_576});
+    const invocation = azureCliInvocation();
+    const {stdout} = await execFileAsync(invocation.file, invocation.args,
+      {env, timeout: 30_000, windowsHide: true, maxBuffer: 1_048_576});
     const token = stdout.trim();
     if (!token) throw new Error('empty Azure CLI token');
     return token;
